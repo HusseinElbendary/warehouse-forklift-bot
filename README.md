@@ -53,7 +53,6 @@ equipped with a 2D LiDAR, a camera and an IMU with realistic noise.
 ### Warehouse world
 Custom SDF warehouse with walls, racks and machinery, long featureless corridors, mirrored
 rooms, floor zones in different textures and moving obstacles.
-- [ ] Narrow passages
 
 ### Control and state estimation
 ros2_control with a differential drive controller, and an EKF that fuses wheel odometry with
