@@ -1,0 +1,24 @@
+rtabmap:
+  ros__parameters:
+    frame_id: base_link
+    map_frame_id: map
+    odom_frame_id: odom
+    publish_tf: true                      # rtabmap owns map -> odom, the EKF owns odom -> base_link
+
+    # Sensors: RGB camera + 2D lidar, no depth camera
+    subscribe_depth: false
+    subscribe_rgb: true
+    subscribe_scan: true
+    approx_sync: true
+    sync_queue_size: 30
+    topic_queue_size: 10
+
+    # RTAB-Map's own parameters (with a "/") must be quoted strings.
+    # The camera has no depth, so visual features have no 3D points: the camera only
+    # DETECTS loop closures (bag of words) and the lidar ALIGNS them with ICP.
+    "Reg/Strategy": "1"                       # register with the lidar (ICP)
+    "RGBD/LoopClosureIdentityGuess": "true"   # give ICP an identity guess, else visual loop closures are dropped
+    "Reg/Force3DoF": "true"                   # flat floor
+    "RGBD/NeighborLinkRefining": "true"
+    "Grid/Sensor": "0"                        # occupancy grid from the lidar
+    "Kp/RoiRatios": "0.0 0.0 0.0 0.2"         # ignore the bottom 20% of the image (forks)

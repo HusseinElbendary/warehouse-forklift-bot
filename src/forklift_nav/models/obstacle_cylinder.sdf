@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<!-- Moving obstacle: 0.25 m radius, 1 m tall (tall enough for the lidar plane).
+     VelocityControl listens on /model/<name>/cmd_vel. -->
+<sdf version="1.8">
+  <model name="obstacle_cylinder">
+    <link name="link">
+      <pose>0 0 0.51 0 0 0</pose>
+      <inertial>
+        <mass>5.0</mass>
+        <inertia><ixx>0.5</ixx><iyy>0.5</iyy><izz>0.2</izz></inertia>
+      </inertial>
+      <collision name="collision">
+        <geometry><cylinder><radius>0.25</radius><length>1.0</length></cylinder></geometry>
+        <surface><friction><ode><mu>0.0</mu><mu2>0.0</mu2></ode></friction></surface>
+      </collision>
+      <visual name="visual">
+        <geometry><cylinder><radius>0.25</radius><length>1.0</length></cylinder></geometry>
+        <material>
+          <ambient>1 0.3 0 1</ambient>
+          <diffuse>1 0.3 0 1</diffuse>
+        </material>
+      </visual>
+    </link>
+    <plugin filename="ignition-gazebo-velocity-control-system"
+            name="ignition::gazebo::systems::VelocityControl"/>
+  </model>
+</sdf>

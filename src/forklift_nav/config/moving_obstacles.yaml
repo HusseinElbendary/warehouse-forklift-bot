@@ -1,0 +1,10 @@
+moving_obstacles_driver:
+  ros__parameters:
+    robot_name: "forklift_bot"   
+    clearance: 1.35              
+    lookahead: 0.5              
+    obstacles: ["obstacle_1", "obstacle_2", "obstacle_3"]
+
+    obstacle_1: {x: 3.5, y: 17.5, yaw: 0.0, pattern: "line", speed: 1.5, distance: 20.0}
+    obstacle_2: {x: 23.0, y: 5.0, yaw: 0.0, pattern: "circle", speed: 0.75, radius: 1.0}
+    obstacle_3: {x: 14.5, y: 3.0, yaw: 1.71, pattern: "line", speed: 1.5, distance: 10.0}

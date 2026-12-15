@@ -1,0 +1,237 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="forklift">
+    
+    <xacro:include filename="$(find forklift_description)/urdf/forklift_body.urdf.xacro"/>
+
+
+    <!-- ########################   IMU sensor   ###################### -->
+
+    <link name="imu_link">
+        <visual>
+            <geometry>
+            <box size="0.03 0.03 0.01"/>
+            </geometry>
+            <material name="green"/>
+
+        </visual>
+        <collision>
+            <geometry>
+            <box size="0.03 0.03 0.01"/>
+            </geometry>
+        </collision>
+        <inertial>
+            <mass value="0.01"/>
+            <inertia ixx="1e-6" ixy="0.0" ixz="0.0" iyy="1e-6" iyz="0.0" izz="1e-6"/>
+        </inertial>
+    </link>
+
+    <joint name="imu_joint" type="fixed">
+        <parent link="base_link"/>
+        <child link="imu_link"/>
+        <origin xyz="0.0 0.0 ${0.5 * base_height + 0.015}" rpy="0.0 0.0 0.0"/>
+    </joint>
+
+
+
+  <gazebo reference="imu_link">
+    <sensor name="imu_sensor" type="imu">
+      <always_on>true</always_on>
+      <update_rate>100</update_rate>
+      <visualize>true</visualize>
+      <topic>/imu/data</topic>
+      <gz_frame_id>imu_link</gz_frame_id>
+      <imu>
+        <angular_velocity>
+          <x>
+            <noise type="gaussian">
+              <mean>0.0</mean>
+              <stddev>0.00087</stddev>
+              <bias_mean>0.0005</bias_mean>
+              <bias_stddev>0.0002</bias_stddev>
+            </noise>
+          </x>
+          <y>
+            <noise type="gaussian">
+              <mean>0.0</mean>
+              <stddev>0.00087</stddev>
+              <bias_mean>0.0005</bias_mean>
+              <bias_stddev>0.0002</bias_stddev>
+            </noise>
+          </y>
+          <z>
+            <noise type="gaussian">
+              <mean>0.0</mean>
+              <stddev>0.00087</stddev>
+              <bias_mean>0.0005</bias_mean>
+              <bias_stddev>0.0002</bias_stddev>
+            </noise>
+          </z>
+          <covariance>7.569e-7 0 0 0 7.569e-7 0 0 0 7.569e-7</covariance>
+        </angular_velocity>
+
+        <linear_acceleration>
+          <x>
+            <noise type="gaussian">
+                <mean>0.0</mean>
+                <stddev>0.025</stddev>
+                <bias_mean>0.1</bias_mean>
+                <bias_stddev>0.03</bias_stddev>
+            </noise>
+          </x>
+          <y>
+            <noise type="gaussian">
+                <mean>0.0</mean>
+                <stddev>0.025</stddev>
+                <bias_mean>0.1</bias_mean>
+                <bias_stddev>0.03</bias_stddev>
+            </noise>
+          
+          </y>
+          <z>
+            <noise type="gaussian">
+                <mean>0.0</mean>
+                <stddev>0.025</stddev>
+                <bias_mean>0.1</bias_mean>
+                <bias_stddev>0.03</bias_stddev>
+            </noise>
+          </z>
+          <covariance>0.000625 0 0 0 0.000625 0 0 0 0.000625</covariance>
+        </linear_acceleration>
+      </imu>
+
+    </sensor>
+  </gazebo>
+
+
+
+
+    <!-- ########################   Laser sensor   ###################### -->
+
+
+    <link name="laser_sensor">
+        <visual>
+            <geometry>
+                <cylinder radius="0.05" length="0.05"/> 
+            </geometry>
+            <material name="green"/>
+
+        </visual>
+    </link>
+    <joint name="laser_to_base" type="fixed">
+        <parent link="chassis_link"/>
+        <child link="laser_sensor"/>
+        <origin xyz="${base_length/2.0 - 0.10} 0 ${base_height/2.0 + 0.025}" rpy="0 0 0"/>
+    </joint>
+
+    <gazebo reference="laser_sensor">
+        <sensor name='gpu_lidar' type='gpu_lidar'>
+        <gz_frame_id>laser_sensor</gz_frame_id>
+            <topic>/scan</topic>
+            <update_rate>15</update_rate>
+
+
+            <ray>
+                <scan>
+                    <horizontal>
+                        <samples>720</samples>
+                        <resolution>1</resolution>
+                        <min_angle>-3</min_angle>
+                        <max_angle>3</max_angle>
+                    </horizontal>
+                    <vertical>
+                        <samples>1</samples>
+                        <resolution>0.01</resolution>
+                        <min_angle>0</min_angle>
+                        <max_angle>0</max_angle>
+                    </vertical>
+                </scan>
+                <range>
+                    <min>0.08</min>
+                    <max>10.0</max>
+                    <resolution>0.01</resolution>
+                </range>
+            </ray>
+            <always_on>1</always_on>
+            <visualize>true</visualize>
+        </sensor>
+
+    </gazebo>
+
+
+
+    <!-- CAMERA SENSOR-->
+
+
+    <link name="camera_link">
+    <visual>
+        <geometry>
+        <box size="0.03 0.08 0.03"/>
+        </geometry>
+        <material name="green"/>
+    </visual>
+    <collision>
+        <geometry>
+        <box size="0.03 0.08 0.03"/>
+        </geometry>
+    </collision>
+    <inertial>
+        <mass value="0.05"/>
+        <inertia ixx="1e-4" ixy="0.0" ixz="0.0" iyy="1e-4" iyz="0.0" izz="1e-4"/>
+    </inertial>
+    </link>
+
+        <joint name="camera_joint" type="fixed">
+            <parent link="chassis_link"/>
+            <child link="camera_link"/>
+            <origin xyz="-${base_length/2.0 - 0.01} 0 ${base_height/2.0 +0.015}" rpy="0 0.25 ${pi}"/>
+        </joint>
+    <link name="camera_link_optical"/>
+    <joint name="camera_optical_joint" type="fixed">
+        <parent link="camera_link"/>
+        <child link="camera_link_optical"/>
+        <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+    </joint>
+    <!-- Gazebo camera sensor -->
+    <gazebo reference="camera_link">
+    <sensor name="camera" type="camera">
+        <topic>camera/image_raw</topic>
+        <gz_frame_id>camera_link_optical</gz_frame_id>
+        <always_on>true</always_on>
+        <update_rate>15</update_rate>
+        <visualize>true</visualize>
+        <camera>
+        <horizontal_fov>1.0472</horizontal_fov>
+        <image>
+            <width>640</width>
+            <height>480</height>
+            <format>R8G8B8</format>
+        </image>
+        <clip>
+            <near>0.05</near>
+            <far>50.0</far>
+        </clip>
+        </camera>
+    </sensor>
+    </gazebo>
+
+
+<gazebo reference="chassis_link">
+    <visual>
+        <material>
+            <ambient>0.54 0.45 0.96 1</ambient>
+            <diffuse>0.54 0.45 0.96 1</diffuse>
+            <specular>0.1 0.1 0.1 1</specular>
+        </material>
+    </visual>
+</gazebo>
+
+<gazebo reference="fork_link">
+    <visual>
+        <material>
+            <ambient>1 1 0 1</ambient>
+            <diffuse>1 1 0 1</diffuse>
+            <specular>0.1 0.1 0.1 1</specular>
+        </material>
+    </visual>
+</gazebo>
+</robot>

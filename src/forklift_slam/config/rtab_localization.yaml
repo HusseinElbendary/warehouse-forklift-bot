@@ -1,0 +1,34 @@
+rtabmap:
+  ros__parameters:
+    use_sim_time: true
+    frame_id: base_link
+    map_frame_id: map
+    odom_frame_id: odom
+    publish_tf: true          # rtabmap owns map -> odom (EKF keeps odom -> base_link)
+
+    subscribe_depth: false
+    subscribe_rgb: true
+    subscribe_scan: true
+    approx_sync: true
+
+    # database_path is set from the launch file (database_path argument)
+
+    # ---------------- Localization mode ----------------
+    "Mem/IncrementalMemory": "false"      # do not add new nodes, only localize
+    "Mem/InitWMWithAllNodes": "true"      # load the whole saved map into working memory
+
+    # ---------------- Same sensor setup as mapping ----------------
+    # The camera is RGB only (no depth), so visual features have no 3D points
+    # and visual registration (Reg/Strategy 0 or 2) can't compute a transform.
+    # Instead: the camera DETECTS the loop closure (bag of words), and the lidar
+    # ALIGNS it with ICP, starting from an identity guess.
+    "Reg/Strategy": "1"
+    "RGBD/LoopClosureIdentityGuess": "true"   # without this, ICP has no guess and drops every visual loop closure
+    "Reg/Force3DoF": "true"               # flat floor
+    "RGBD/NeighborLinkRefining": "true"
+    "Grid/Sensor": "0"                    # grid from the lidar
+    "Kp/RoiRatios": "0.0 0.0 0.0 0.2"     # ignore the bottom 20% (forks)
+
+    # Relocalize more readily against the saved map
+    "RGBD/ProximityBySpace": "true"       # also try lidar proximity matches
+    "RGBD/OptimizeMaxError": "3.0"        # reject bad relocalizations

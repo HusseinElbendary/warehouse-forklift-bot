@@ -1,0 +1,311 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="forklift">
+
+    <!--
+        FORKLIFT ROBOT MODEL
+
+        Axis convention:
+          +x = forward (cab end), forks are at the back (-x)
+          +y = left
+          +z = up
+
+        Units: metres, kilograms, radians.
+
+        Link tree:
+          base_link
+            chassis_link (body and mast)
+              right_wheel, left_wheel    (continuous joints)
+              right_caster, left_caster  (fixed joints)
+              fork_link                  (prismatic joint)
+    -->
+
+    <!-- ################## ROBOT PARAMETERS ################## -->
+
+    <!-- Chassis box. length is along x, width is along y, height is along z -->
+    <xacro:property name="base_length" value="0.9"/>
+    <xacro:property name="base_width" value="0.7"/>
+    <xacro:property name="base_height" value="0.3"/>
+    <xacro:property name="base_mass" value="70"/> <!-- heavy body acts as the counterweight -->
+
+    <!-- Drive wheels (values are for one wheel) -->
+    <xacro:property name="wheel_radius" value="0.1"/>
+    <xacro:property name="wheel_width" value="0.06"/>
+    <xacro:property name="wheel_mass" value="3"/>
+
+    <!-- Caster wheels (values are for one caster) -->
+    <xacro:property name="caster_radius" value="0.05"/>
+    <xacro:property name="caster_mass" value="0.5"/>
+
+    <!-- Forks -->
+    <xacro:property name="fork_length" value="0.50"/> <!-- along x -->
+    <xacro:property name="fork_width" value="0.08"/> <!-- along y -->
+    <xacro:property name="fork_height" value="0.03"/> <!-- thickness along z -->
+    <xacro:property name="fork_spacing" value="0.22"/> <!-- inner gap between the two forks -->
+    <xacro:property name="fork_mass" value="2"/> <!-- mass of one fork-->
+
+    <!-- ################## COLORS ################## -->
+    <!-- rgba: red, green, blue, opacity. These are used by RViz -->
+    <material name="blue">
+        <color rgba="0.54 0.45 0.96 1"/>
+    </material>
+    <material name="red">
+        <color rgba="0.78 0.074 0.262 1"/>
+    </material>
+    <material name="black">
+        <color rgba="0 0 0 1"/>
+    </material>
+    <material name="green">
+        <color rgba="0 1 0 1"/>
+    </material>
+    <material name="yellow">
+        <color rgba="1 1 0 1"/>
+    </material>
+
+    <!-- ################## LINKS ################## -->
+
+    <!-- BASE LINK: the (0,0,0) reference point of the robot, with no shape or mass.
+         It sits in the middle of the drive axle, which is the turning point -->
+    <link name="base_link">
+    </link>
+
+    <!-- MAST MACRO: one vertical upright at the back of the chassis.
+         y sets its left/right position. It has no inertial of its own,
+         so it adds no mass to the model -->
+    <xacro:macro name="mast_upright" params="y">
+        <visual>
+            <origin xyz="-${base_length/2 + 0.02} ${y} -0.075"/>
+            <geometry><box size="0.04 0.05 0.3"/></geometry>
+            <material name="blue"/>
+        </visual>
+        <collision>
+            <origin xyz="-${base_length/2 + 0.02} ${y} -0.075"/>
+            <geometry><box size="0.04 0.05 0.3"/></geometry>
+        </collision>
+    </xacro:macro>
+
+
+    <!-- CHASSIS LINK: the body of the robot with electronics and battery inside -->
+    <link name="chassis_link">
+        <!-- Two mast uprights, lined up with the two forks -->
+        <xacro:mast_upright y="${fork_spacing/2.0 + fork_width/2.0}"/>
+        <xacro:mast_upright y="-${fork_spacing/2.0 + fork_width/2.0}"/>
+        <!-- Main body: what you see -->
+        <visual>
+            <geometry>
+                <box size="${base_length} ${base_width} ${base_height}"/>
+            </geometry>
+            <material name="blue"/>
+        </visual>
+        <!-- Main body: what the physics engine collides with -->
+        <collision>
+            <geometry>
+                <box size="${base_length} ${base_width} ${base_height}"/>
+            </geometry>
+        </collision>
+        <!-- Mass and inertia of a solid box -->
+        <inertial>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <mass value="${base_mass}"/>
+            <inertia ixx="${base_mass/12*(base_width**2 + base_height**2)}" ixy="0" ixz="0"
+         iyy="${base_mass/12*(base_length**2 + base_height**2)}" iyz="0"
+         izz="${base_mass/12*(base_length**2 + base_width**2)}"/>
+        </inertial>
+    </link>
+
+    <!-- Places the chassis relative to the drive axle:
+         x: shifted forward so the axle is 0.15 m in from the back face
+         z: raised so the wheel centres end up at the height of base_link -->
+    <joint name="base_joint" type="fixed">
+        <parent link="base_link"/>
+        <child link="chassis_link"/>
+        <origin xyz="${base_length/2-0.15} 0 ${base_height/2+0.1}" rpy="0 0 0"/>
+    </joint>
+
+
+    <!-- ################## WHEEL MACRO ################## -->
+    <!-- Creates one drive wheel and its joint.
+         name: link name, xyz: position on the chassis,
+         rpy: rotation that lays the cylinder on its side -->
+    <xacro:macro name="drive_wheel" params="name xyz rpy">
+        <link name="${name}">
+            <visual>
+                <origin xyz="0 0 0" rpy="${rpy}"/>
+                <geometry>
+                    <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+                </geometry>
+                <material name="red"/>
+            </visual>
+            <collision>
+                <origin xyz="0 0 0" rpy="${rpy}"/>
+                <geometry>
+                    <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+                </geometry>
+            </collision>
+            <!-- Solid cylinder inertia, spin axis along y -->
+            <inertial>
+                <mass value="${wheel_mass}"/>
+                 <inertia ixx="${wheel_mass/12*(3*wheel_radius**2 + wheel_width**2)}" ixy="0" ixz="0"
+                            iyy="${wheel_mass*wheel_radius**2/2}" iyz="0"
+                            izz="${wheel_mass/12*(3*wheel_radius**2 + wheel_width**2)}"/>
+            </inertial>
+
+        </link>
+
+        <!-- Continuous joint: the wheel can spin without limits around y -->
+        <joint name="${name}_joint" type="continuous">
+
+            <parent link="chassis_link"/>
+            <child link="${name}"/>
+            <origin xyz="${xyz}" rpy="0 0 0"/>
+            <axis xyz="0 1 0"/>
+
+        </joint>
+    </xacro:macro>
+
+
+    <!-- ################## CASTER WHEEL MACRO ################## -->
+    <!-- Creates one passive caster, modelled as a fixed low-friction ball -->
+<xacro:macro name="caster_wheel" params="name xyz">
+        <link name="${name}">
+            <!-- Ball -->
+            <visual>
+                <geometry>
+                    <sphere radius="${caster_radius}"/>
+                </geometry>
+                <material name="black"/>
+            </visual>
+
+            <!-- Holder: sits from the ball centre up to the underside of the base -->
+            <visual>
+                <origin xyz="0 0 ${caster_radius/2}" rpy="0 0 0"/>
+                <geometry>
+                    <box size="${caster_radius*2+0.01} ${caster_radius*2+0.01} ${caster_radius}"/>
+                </geometry>
+                <material name="black"/>
+            </visual>
+
+            <!-- Only the ball collides; the holder is for looks -->
+            <collision>
+                <origin xyz="0 0 0" rpy="0 0 0"/>
+                <geometry>
+                    <sphere radius="${caster_radius}"/>
+                </geometry>
+            </collision>
+
+            <!-- Solid sphere: I = 2/5 * m * r^2 -->
+            <inertial>
+                 <origin xyz="0 0 0" rpy="0 0 0"/>
+                <mass value="${caster_mass}"/>
+                <inertia ixx="${0.4 * caster_mass * caster_radius**2}" ixy="0" ixz="0"
+                         iyy="${0.4 * caster_mass * caster_radius**2}" iyz="0"
+                         izz="${0.4 * caster_mass * caster_radius**2}"/>
+            </inertial>
+        </link>
+
+        <!-- Fixed joint: the caster does not rotate or swivel -->
+        <joint name="${name}_joint" type="fixed">
+            <parent link="chassis_link"/>
+            <child link="${name}"/>
+            <origin xyz="${xyz}" rpy="0 0 0"/>
+        </joint>
+
+        <!-- Low friction so the fixed ball slides like a free caster -->
+        <gazebo reference="${name}">
+            <mu1>0.001</mu1>
+            <mu2>0.001</mu2>
+        </gazebo>
+    </xacro:macro>
+
+    <!-- ################## WHEELS AND CASTERS ################## -->
+
+    <!-- Drive wheels: on the drive axle, just outside each side of the chassis -->
+    <xacro:drive_wheel name="right_wheel" xyz="-${base_length/2.0 - 0.15} -${base_width/2.0 + wheel_width/2.0} -${base_height/2.0}" rpy="${pi/2} 0 0"/>
+    <xacro:drive_wheel name="left_wheel" xyz="-${base_length/2.0 - 0.15} ${base_width/2.0 + wheel_width/2.0} -${base_height/2.0}" rpy="-${pi/2} 0 0"/>
+    <!-- Casters: under the front (cab end) of the chassis -->
+    <xacro:caster_wheel name="left_caster" xyz="${base_length/2-0.05} ${base_width / 3.0} -${base_height/2.0+0.05}"/>
+    <xacro:caster_wheel name="right_caster" xyz="${base_length/2-0.05} -${base_width / 3.0} -${base_height/2.0+0.05}"/>
+
+
+<!-- ################## FORK LINK AND JOINT ################## -->
+
+<!-- The carriage and both forks are one link, so they move up and down together.
+     The link origin is at the middle of the forks' length -->
+<link name="fork_link">
+    <!-- Carriage: the plate that joins the forks and sits against the mast -->
+    <gazebo reference="fork_link">
+            <mu1>0.75</mu1>
+            <mu2>0.75</mu2>
+        </gazebo>
+    <visual>
+        <origin xyz="${fork_length/2 + 0.015} 0 0.035"/>
+        <geometry><box size="0.03 0.46 0.10"/></geometry>
+        <material name="yellow"/>
+    </visual>
+    <!-- Left fork (visual) -->
+    <visual>
+        <origin xyz="0 ${fork_spacing/2.0 + fork_width/2.0} 0" rpy="0 0 0"/>
+        <geometry>
+            <box size="${fork_length} ${fork_width} ${fork_height}"/>
+        </geometry>
+        <material name="yellow"/>
+    </visual>
+    <!-- Right fork (visual) -->
+    <visual>
+        <origin xyz="0 -${fork_spacing/2.0 + fork_width/2.0} 0" rpy="0 0 0"/>
+        <geometry>
+            <box size="${fork_length} ${fork_width} ${fork_height}"/>
+        </geometry>
+        <material name="yellow"/>
+    </visual>
+    <collision>
+        <origin xyz="${fork_length/2 + 0.015} 0 0.035"/>
+        <geometry><box size="0.03 0.46 0.10"/></geometry>
+    </collision>
+    <!-- Left fork (collision) -->
+    <collision>
+        <origin xyz="0 ${fork_spacing/2.0 + fork_width/2.0} 0" rpy="0 0 0"/>
+        <geometry>
+            <box size="${fork_length} ${fork_width} ${fork_height}"/>
+
+        </geometry>
+    </collision>
+    <!-- Right fork (collision) -->
+    <collision>
+        <origin xyz="0 -${fork_spacing/2.0 + fork_width/2.0} 0" rpy="0 0 0"/>
+        <geometry>
+            <box size="${fork_length} ${fork_width} ${fork_height}"/>
+        </geometry>
+    </collision>
+    <!-- Combined mass and inertia of the two forks. The fork_spacing terms are the
+         parallel axis theorem, because each fork is offset from the centre.
+         The carriage is not included in these values -->
+    <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="${fork_mass*2}"/>
+        <inertia
+            ixx="${2*(fork_mass/12.0*(fork_width*fork_width + fork_height*fork_height) + fork_mass*(fork_spacing/2.0 + fork_width/2.0)*(fork_spacing/2.0 + fork_width/2.0))}"
+
+            ixy="0"
+            ixz="0"
+
+            iyy="${2*(fork_mass/12.0*(fork_length*fork_length + fork_height*fork_height))}"
+
+            iyz="0"
+
+            izz="${2*(fork_mass/12.0*(fork_length*fork_length + fork_width*fork_width) + fork_mass*(fork_spacing/2.0 + fork_width/2.0)*(fork_spacing/2.0 + fork_width/2.0))}"/>
+    </inertial>
+</link>
+
+<!-- Prismatic joint: slides the fork straight up along z.
+     x: behind the mast, z: puts the fork underside 2 cm above the floor.
+     limit: 0 to 0.15 m of travel, effort in newtons, velocity in m/s -->
+<joint name="fork_joint" type="prismatic">
+    <parent link="chassis_link"/>
+    <child link="fork_link"/>
+    <origin xyz="-${base_length/2 + 0.07 + fork_length/2} 0 -${base_height/2 + wheel_radius - 0.02 - fork_height/2}" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-0.1" upper="0.16" effort="1500" velocity="0.2"/>
+</joint>
+
+
+</robot>
