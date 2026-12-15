@@ -93,7 +93,8 @@ cd ~/ros2_ws
 sudo apt install -y \
   ros-humble-ros-gz-bridge ros-humble-ros-gz-sim ros-humble-gz-ros2-control \
   ros-humble-ros2-controllers ros-humble-robot-localization \
-  ros-humble-rtabmap-ros ros-humble-navigation2 ros-humble-xacro
+  ros-humble-rtabmap-ros ros-humble-navigation2 ros-humble-xacro \
+  ros-humble-teleop-twist-keyboard xterm
 ```
 
 Or let rosdep resolve them from the package manifests:
@@ -111,7 +112,28 @@ source install/setup.bash
 
 ### Running
 
-_Step-by-step launch commands will go here once the launch files are final._
+Each launch file starts everything below it, so only one command is needed per stage.
+
+```bash
+# 1. Map the warehouse: drive with the keyboard in the xterm window that opens.
+#    The map is saved to src/forklift_slam/maps as you drive.
+ros2 launch forklift_slam mapping.launch.py
+
+# 2. Navigate in the saved map: send goals with "2D Goal Pose" in RViz.
+ros2 launch forklift_nav navigation.launch.py
+
+# Optional, in a second terminal: add moving obstacles.
+ros2 launch forklift_nav moving_obstacles.launch.py
+```
+
+The lower layers can also be run on their own:
+
+| Command | What it starts |
+|---|---|
+| `ros2 launch forklift_description display.launch.py` | The model in RViz only |
+| `ros2 launch forklift_gazebo sim_bring_up.launch.py` | Gazebo, the warehouse and the robot |
+| `ros2 launch forklift_control control.launch.py` | The above plus controllers and the EKF |
+| `ros2 launch forklift_slam localization.launch.py` | The above plus localization in the saved map |
 
 ---
 
@@ -128,6 +150,21 @@ warehouse and, once the map exists, to keep the robot localized in it. Nav2 sits
 it plans a route on the map with the forklift's full footprint in mind, follows it, and
 replans around obstacles. Its velocity commands go back down to the wheel controller, which
 closes the loop.
+
+### Packages
+
+The workspace is split into layers. Each package builds on the one before it and reuses its
+files instead of copying them.
+
+| Package | Contents |
+|---|---|
+| `forklift_description` | URDF/xacro model: body, wheels, casters, fork, LiDAR, camera, IMU |
+| `forklift_gazebo` | Warehouse worlds, robot spawning and the Gazebo ↔ ROS 2 bridge |
+| `forklift_control` | ros2_control (diff drive + fork controllers) and the EKF |
+| `forklift_slam` | RTAB-Map mapping and localization, and the saved maps |
+| `forklift_nav` | Nav2 setup, behavior tree and the moving-obstacle node |
+
+### Data flow
 
 ```
  ┌──────────────────────────────────────────────────────────────┐
