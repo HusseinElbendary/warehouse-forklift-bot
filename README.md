@@ -4,8 +4,6 @@ A differential-drive forklift robot that maps a warehouse, localizes itself in t
 and drives autonomously to a goal while replanning around moving obstacles. Built with
 ROS 2 Humble and Ignition Gazebo.
 
-> 📹 Demo video: _coming soon_ · 📄 Technical report: _coming soon_
-
 ---
 
 ## 1. About the robot
